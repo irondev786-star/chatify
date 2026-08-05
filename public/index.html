@@ -1,3 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Authentication</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, Helvetica, sans-serif;
+}
+
+body{
+    background:#f5f6fa;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+}
+
+.container{
+    width:420px;
+    background:white;
+    padding:30px;
+    border-radius:12px;
+    box-shadow:0 10px 30px rgba(0,0,0,.15);
+}
+
+h2{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+.buttons{
+    display:flex;
+    gap:10px;
+    margin-bottom:20px;
+}
+
+.buttons button{
+    flex:1;
+    padding:12px;
+    border:none;
+    cursor:pointer;
+    background:#ff7a00;
+    color:white;
+    border-radius:6px;
+    font-size:16px;
+}
+
+.buttons button:hover{
+    background:#e46d00;
+}
+
+.section{
+    display:none;
+}
+
+.section.active{
+    display:block;
+}
+
+input{
+    width:100%;
+    padding:12px;
+    margin:10px 0;
+    border:1px solid #ccc;
+    border-radius:6px;
+    font-size:15px;
+}
+
+.submit{
+    width:100%;
+    background:#ff7a00;
+    color:white;
+    border:none;
+    padding:12px;
+    border-radius:6px;
+    cursor:pointer;
+    font-size:16px;
+}
+
+.submit:hover{
+    background:#e46d00;
+}
+
+#message{
+    margin-top:15px;
+    text-align:center;
+    color:#d32f2f;
+    font-weight:bold;
+}
+
+</style>
+
+</head>
+<body>
+
+<div class="container">
+
+<h2>Authentication</h2>
+
+<div class="buttons">
+    <button onclick="showLogin()">Login</button>
+    <button onclick="showSignup()">Sign Up</button>
+</div>
+
+<!-- LOGIN -->
+
+<div id="login" class="section active">
+
+    <input
+        id="loginEmail"
+        type="email"
+        placeholder="Email">
+
+    <input
+        id="loginPassword"
+        type="password"
+        placeholder="Password">
+
+    <button class="submit" onclick="login()">
+        Login
+    </button>
+
+</div>
+
+<!-- SIGNUP -->
+
+<div id="signup" class="section">
+
+    <input
+        id="firstName"
+        placeholder="First Name">
+
+    <input
+        id="lastName"
+        placeholder="Last Name">
+
+    <input
+        id="signupEmail"
+        type="email"
+        placeholder="Email">
+
+    <input
+        id="signupPassword"
+        type="password"
+        placeholder="Password">
+
+    <button class="submit" onclick="signup()">
+        Send OTP
+    </button>
+
+</div>
+
+<!-- OTP -->
+
+<div id="otpSection" class="section">
+
+    <input
+        id="otp"
+        placeholder="Enter OTP">
+
+    <button class="submit" onclick="verifyOTP()">
+        Verify OTP
+    </button>
+
+</div>
+
+<div id="message"></div>
+
+</div>
+
 <script>
 const BASE_URL = "";
 
@@ -153,3 +331,6 @@ async function verifyOTP() {
     }
 }
 </script>
+
+</body>
+</html>
