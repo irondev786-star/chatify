@@ -34,5 +34,10 @@ app.use("/user",require("./routes/profile"))
 app.use("/chats",require("./routes/chat"))
 const port=5000;
 server.listen(port,()=>{
-    console.log(" started");
+    console.log({
+        "host":process.env.host,
+        "user":process.env.user,
+        "password":process.env.password,
+        "database":process.env.database,
+    });
 })
