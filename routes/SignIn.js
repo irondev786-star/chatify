@@ -45,9 +45,13 @@ router.post(
     ],
     async (req, res) => {
         try {
+            console.log("========== SEND OTP ==========");
+            console.log("Body:", req.body);
+
             const errors = validationResult(req);
 
             if (!errors.isEmpty()) {
+                console.log("Validation failed");
                 return res.status(400).json({
                     success: false,
                     errors: errors.array()
@@ -56,10 +60,14 @@ router.post(
 
             const { firstName, lastName, email, password } = req.body;
 
+            console.log("Checking database...");
+
             const [rows] = await db.query(
                 "SELECT * FROM users WHERE email=?",
                 [email]
             );
+
+            console.log("Database connected.");
 
             if (rows.length > 0) {
                 return res.status(400).json({
@@ -78,15 +86,13 @@ router.post(
                 expires: Date.now() + 5 * 60 * 1000
             };
 
+            console.log("Sending email...");
+
             const info = await transporter.sendMail({
                 from: `"Chatify" <${process.env.users}>`,
                 to: email,
                 subject: "OTP Verification",
-                text: `Dear ${firstName} ${lastName},
-
-Your OTP is: ${otp}
-
-This OTP will expire in 5 minutes.`
+                text: `Your OTP is ${otp}`
             });
 
             console.log("Email sent:", info.messageId);
@@ -95,12 +101,15 @@ This OTP will expire in 5 minutes.`
                 success: true,
                 message: "OTP sent successfully."
             });
+
         } catch (err) {
-            console.error("SEND OTP ERROR:", err);
+            console.error("SEND OTP ERROR:");
+            console.error(err);
 
             return res.status(500).json({
                 success: false,
-                errors: [{ msg: err.message }]
+                error: err.message,
+                stack: err.stack
             });
         }
     }
