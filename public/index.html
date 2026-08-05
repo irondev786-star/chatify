@@ -153,21 +153,7 @@ input{
         placeholder="Password">
 
     <button class="submit" onclick="signup()">
-        Send OTP
-    </button>
-
-</div>
-
-<!-- OTP -->
-
-<div id="otpSection" class="section">
-
-    <input
-        id="otp"
-        placeholder="Enter OTP">
-
-    <button class="submit" onclick="verifyOTP()">
-        Verify OTP
+        Create Account
     </button>
 
 </div>
@@ -177,159 +163,149 @@ input{
 </div>
 
 <script>
+
 const BASE_URL = "";
 
-let signupEmail = "";
+function showLogin(){
 
-function showLogin() {
     document.getElementById("login").classList.add("active");
     document.getElementById("signup").classList.remove("active");
-    document.getElementById("otpSection").classList.remove("active");
-    document.getElementById("message").innerText = "";
-    document.getElementById("message").style.color = "red";
+
+    document.getElementById("message").innerText="";
+    document.getElementById("message").style.color="red";
+
 }
 
-function showSignup() {
+function showSignup(){
+
     document.getElementById("signup").classList.add("active");
     document.getElementById("login").classList.remove("active");
-    document.getElementById("otpSection").classList.remove("active");
-    document.getElementById("message").innerText = "";
-    document.getElementById("message").style.color = "red";
+
+    document.getElementById("message").innerText="";
+    document.getElementById("message").style.color="red";
+
 }
 
-async function login() {
+async function login(){
 
-    const body = {
-        email: document.getElementById("loginEmail").value,
-        password: document.getElementById("loginPassword").value
+    const body={
+
+        email:document.getElementById("loginEmail").value,
+
+        password:document.getElementById("loginPassword").value
+
     };
 
-    try {
+    try{
 
-        const response = await fetch(BASE_URL + "/LogIn", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
+        const response=await fetch(BASE_URL+"/LogIn",{
+
+            method:"POST",
+
+            headers:{
+                "Content-Type":"application/json"
             },
-            credentials: "include",
-            body: JSON.stringify(body)
+
+            credentials:"include",
+
+            body:JSON.stringify(body)
+
         });
 
-        const data = await response.json();
+        const data=await response.json();
 
-        if (response.ok && data.success) {
-            window.location.href = "/chat";
+        if(response.ok && data.success){
+
+            window.location.href="/chat";
             return;
+
         }
 
-        document.getElementById("message").style.color = "red";
+        document.getElementById("message").style.color="red";
 
-        if (data.errors) {
-            document.getElementById("message").innerText = data.errors[0].msg;
-        } else {
-            document.getElementById("message").innerText =
-                data.message || data.msg || "Login Failed";
+        if(data.errors){
+
+            document.getElementById("message").innerText=data.errors[0].msg;
+
+        }else{
+
+            document.getElementById("message").innerText=data.message || "Login Failed";
+
         }
 
-    } catch (err) {
+    }catch(err){
+
         console.error(err);
-        document.getElementById("message").style.color = "red";
-        document.getElementById("message").innerText = "Unable to connect to server.";
+
+        document.getElementById("message").style.color="red";
+        document.getElementById("message").innerText="Unable to connect to server.";
+
     }
+
 }
 
-async function signup() {
+async function signup(){
 
-    signupEmail = document.getElementById("signupEmail").value;
+    const body={
 
-    const body = {
-        firstName: document.getElementById("firstName").value,
-        lastName: document.getElementById("lastName").value,
-        email: signupEmail,
-        password: document.getElementById("signupPassword").value
+        firstName:document.getElementById("firstName").value,
+
+        lastName:document.getElementById("lastName").value,
+
+        email:document.getElementById("signupEmail").value,
+
+        password:document.getElementById("signupPassword").value
+
     };
 
-    try {
+    try{
 
-        const response = await fetch(BASE_URL + "/SignIn/send-otp", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
+        const response=await fetch(BASE_URL+"/SignIn",{
+
+            method:"POST",
+
+            headers:{
+                "Content-Type":"application/json"
             },
-            credentials: "include",
-            body: JSON.stringify(body)
+
+            credentials:"include",
+
+            body:JSON.stringify(body)
+
         });
 
-        const data = await response.json();
+        const data=await response.json();
 
-        if (response.ok && data.success) {
+        if(response.ok && data.success){
 
-            document.getElementById("message").style.color = "green";
-            document.getElementById("message").innerText =
-                data.message || data.msg || "OTP sent successfully.";
-
-            document.getElementById("signup").classList.remove("active");
-            document.getElementById("otpSection").classList.add("active");
-
+            window.location.href="/chat";
             return;
+
         }
 
-        document.getElementById("message").style.color = "red";
+        document.getElementById("message").style.color="red";
 
-        if (data.errors) {
-            document.getElementById("message").innerText = data.errors[0].msg;
-        } else {
-            document.getElementById("message").innerText =
-                data.message || data.msg || "Signup failed.";
+        if(data.errors){
+
+            document.getElementById("message").innerText=data.errors[0].msg;
+
+        }else{
+
+            document.getElementById("message").innerText=data.message || "Signup Failed";
+
         }
 
-    } catch (err) {
+    }catch(err){
+
         console.error(err);
-        document.getElementById("message").style.color = "red";
-        document.getElementById("message").innerText = "Unable to connect to server.";
+
+        document.getElementById("message").style.color="red";
+        document.getElementById("message").innerText="Unable to connect to server.";
+
     }
+
 }
 
-async function verifyOTP() {
-
-    const body = {
-        email: signupEmail,
-        otp: document.getElementById("otp").value
-    };
-
-    try {
-
-        const response = await fetch(BASE_URL + "/SignIn/verify-otp", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            credentials: "include",
-            body: JSON.stringify(body)
-        });
-
-        const data = await response.json();
-
-        if (response.ok && data.success) {
-            window.location.href = "/chat";
-            return;
-        }
-
-        document.getElementById("message").style.color = "red";
-
-        if (data.errors) {
-            document.getElementById("message").innerText = data.errors[0].msg;
-        } else {
-            document.getElementById("message").innerText =
-                data.message || data.msg || "OTP verification failed.";
-        }
-
-    } catch (err) {
-        console.error(err);
-        document.getElementById("message").style.color = "red";
-        document.getElementById("message").innerText = "Unable to connect to server.";
-    }
-}
 </script>
 
 </body>
