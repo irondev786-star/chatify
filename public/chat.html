@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Chatting Hub</title>
+    <style>
+        *{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, Helvetica, sans-serif;
+}
+
+body{
+    min-height:100vh;
+    padding:40px;
+    overflow:hidden;
+    background:linear-gradient(-45deg,#0f172a,#1e3a8a,#0f766e,#581c87);
+    background-size:400% 400%;
+    animation:bgAnimation 12s ease infinite;
+    position:relative;
+}
+
+@keyframes bgAnimation{
+    0%{
+        background-position:0% 50%;
+    }
+    50%{
+        background-position:100% 50%;
+    }
+    100%{
+        background-position:0% 50%;
+    }
+}
+
+/* Floating circles */
+
+body::before{
+    content:"";
+    position:absolute;
+    width:320px;
+    height:320px;
+    border-radius:50%;
+    background:rgba(255,255,255,.12);
+    filter:blur(70px);
+    top:-100px;
+    left:-120px;
+    animation:float1 12s infinite alternate;
+}
+
+body::after{
+    content:"";
+    position:absolute;
+    width:280px;
+    height:280px;
+    border-radius:50%;
+    background:rgba(0,255,255,.12);
+    filter:blur(60px);
+    right:-80px;
+    bottom:-80px;
+    animation:float2 10s infinite alternate;
+}
+
+@keyframes float1{
+    from{
+        transform:translateY(0px);
+    }
+    to{
+        transform:translateY(120px);
+    }
+}
+
+@keyframes float2{
+    from{
+        transform:translateY(0px);
+    }
+    to{
+        transform:translateY(-120px);
+    }
+}
+
+h1{
+    color:white;
+    margin-bottom:20px;
+    text-align:center;
+    font-size:42px;
+    text-shadow:0 5px 20px rgba(0,0,0,.4);
+}
+
+#inPutId{
+    width:75%;
+    padding:14px;
+    border:none;
+    outline:none;
+    border-radius:12px;
+    background:rgba(255,255,255,.15);
+    backdrop-filter:blur(15px);
+    color:white;
+    font-size:16px;
+}
+
+#inPutId::placeholder{
+    color:#ddd;
+}
+
+#btnId{
+    padding:14px 28px;
+    border:none;
+    border-radius:12px;
+    background:#00bcd4;
+    color:white;
+    cursor:pointer;
+    margin-left:10px;
+    font-size:16px;
+    transition:.3s;
+}
+
+#btnId:hover{
+    transform:translateY(-3px);
+    box-shadow:0 8px 20px rgba(0,188,212,.45);
+}
+
+#message{
+    margin-top:30px;
+    display:flex;
+    flex-direction:column;
+    gap:15px;
+}
+
+.receive{
+    width:55%;
+    padding:15px;
+    border-radius:18px;
+    background:rgba(255,255,255,.15);
+    backdrop-filter:blur(18px);
+    color:white;
+    animation:pop .3s ease;
+    align-self:flex-start;
+    box-shadow:0 8px 20px rgba(0,0,0,.15);
+}
+
+.send{
+    width:55%;
+    padding:15px;
+    border-radius:18px;
+    background:linear-gradient(135deg,#00c6ff,#0072ff);
+    color:white;
+    animation:pop .3s ease;
+    align-self:flex-end;
+    box-shadow:0 8px 20px rgba(0,0,0,.15);
+}
+
+.receive h2,
+.send h2{
+    font-size:18px;
+    margin-bottom:8px;
+}
+
+.receive p,
+.send p{
+    font-size:15px;
+    line-height:1.5;
+}
+
+@keyframes pop{
+    from{
+        opacity:0;
+        transform:translateY(20px) scale(.9);
+    }
+    to{
+        opacity:1;
+        transform:translateY(0) scale(1);
+    }
+}
+    </style>
+</head>
+<body>
+
+<h1>Chatting App</h1>
+
+<input id="inPutId" type="text">
+<button id="btnId">Send</button>
+
+<div id="message">
+  
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+        
+<script>
+    Promise.all([
+    fetch("/chats").then(res => res.json()),
+    fetch("/user").then(res => res.json())
+]).then(([chats, user]) => {
+
+    console.log(chats);
+    console.log(user);
+
+    const socket = io();
+
+    const input = document.getElementById("inPutId");
+    const btn = document.getElementById("btnId");
+    const messageContainer = document.getElementById("message");
+
+    // Display old chats
+    chats.forEach(chat => {
+        const div = document.createElement("div");
+
+        if (chat.written_by === user.first_name) {
+            div.classList.add("send");
+        } else {
+            div.classList.add("receive");
+        }
+
+        div.innerHTML = `
+            <h2>${chat.written_by}</h2>
+            <p>${chat.message}</p>
+        `;
+
+        messageContainer.appendChild(div);
+    });
+
+    // Send new message
+    btn.addEventListener("click", () => {
+        socket.emit("msg", {
+            Message: input.value,
+            sentBy: user.first_name,
+            id: socket.id
+        });
+
+        input.value = "";
+    });
+
+    // Receive new message
+    socket.on("msg", (msg) => {
+        const div = document.createElement("div");
+
+        if (msg.id === socket.id) {
+            div.classList.add("send");
+        } else {
+            div.classList.add("receive");
+        }
+
+        div.innerHTML = `
+            <h2>${msg.sentBy}</h2>
+            <p>${msg.Message}</p>
+        `;
+
+        messageContainer.appendChild(div);
+    });
+
+}).catch(err => {
+    console.error(err);
+});
+   
+</script>
+
+</body>
+</html>
