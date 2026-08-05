@@ -34,5 +34,5 @@ app.use("/user",require("./routes/profile"))
 app.use("/chats",require("./routes/chat"))
 const port=5000;
 server.listen(port,()=>{
-    console.log("App is started");
+    console.log(" started");
 })
