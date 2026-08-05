@@ -5,9 +5,17 @@ const nodemailer = require("nodemailer");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const db = require("../database");
-require("dotenv").config()
+require("dotenv").config();
 
 const otpStore = {};
+
+if (
+    !process.env.users ||
+    !process.env.pass ||
+    !process.env.JWT_SECRET
+) {
+    console.error("❌ Missing required environment variables.");
+}
 
 const transporter = nodemailer.createTransport({
     service: "gmail",
@@ -17,19 +25,23 @@ const transporter = nodemailer.createTransport({
     }
 });
 
-// =======================
-// SEND OTP
-// =======================
+transporter.verify(function (error) {
+    if (error) {
+        console.error("❌ Mail transporter error:", error);
+    } else {
+        console.log("✅ Mail transporter is ready.");
+    }
+});
 
 router.post(
     "/send-otp",
     [
-        check("firstName").notEmpty().withMessage("First name is required"),
-        check("lastName").notEmpty().withMessage("Last name is required"),
-        check("email").isEmail().withMessage("Please enter a valid email"),
-        check("password")
-            .isLength({ min: 6 })
-            .withMessage("Password must be at least 6 characters")
+        check("firstName", "First name is required").notEmpty(),
+        check("lastName", "Last name is required").notEmpty(),
+        check("email", "Please enter a valid email").isEmail(),
+        check("password", "Password must be at least 6 characters").isLength({
+            min: 6
+        })
     ],
     async (req, res) => {
         try {
@@ -43,16 +55,18 @@ router.post(
             }
 
             const { firstName, lastName, email, password } = req.body;
-            let [rows] =await db.query("select * from users where email= ?",[email])
-            console.log(rows)
-            if(rows.length>0){
-                return res.status(400).json({
-                    success:false,
-                    errors:[{msg:"Email Already exists"}]
-                })
-            }
 
-           
+            const [rows] = await db.query(
+                "SELECT * FROM users WHERE email=?",
+                [email]
+            );
+
+            if (rows.length > 0) {
+                return res.status(400).json({
+                    success: false,
+                    errors: [{ msg: "Email already exists." }]
+                });
+            }
 
             const otp = Math.floor(100000 + Math.random() * 900000);
 
@@ -61,11 +75,11 @@ router.post(
                 lastName,
                 password,
                 otp,
-                expires: Date.now() + 5 * 60 * 1000 // 5 minutes
+                expires: Date.now() + 5 * 60 * 1000
             };
 
-            await transporter.sendMail({
-                from: process.env.users,
+            const info = await transporter.sendMail({
+                from: `"Chatify" <${process.env.users}>`,
                 to: email,
                 subject: "OTP Verification",
                 text: `Dear ${firstName} ${lastName},
@@ -75,13 +89,14 @@ Your OTP is: ${otp}
 This OTP will expire in 5 minutes.`
             });
 
+            console.log("Email sent:", info.messageId);
+
             return res.json({
                 success: true,
                 message: "OTP sent successfully."
             });
-
         } catch (err) {
-            console.error(err);
+            console.error("SEND OTP ERROR:", err);
 
             return res.status(500).json({
                 success: false,
@@ -91,13 +106,8 @@ This OTP will expire in 5 minutes.`
     }
 );
 
-// =======================
-// VERIFY OTP
-// =======================
-
 router.post("/verify-otp", async (req, res) => {
     try {
-
         const { email, otp } = req.body;
 
         if (!otpStore[email]) {
@@ -112,7 +122,7 @@ router.post("/verify-otp", async (req, res) => {
 
             return res.status(400).json({
                 success: false,
-                errors: [{ msg: "OTP has expired. Please request another one." }]
+                errors: [{ msg: "OTP has expired." }]
             });
         }
 
@@ -125,16 +135,13 @@ router.post("/verify-otp", async (req, res) => {
 
         const user = otpStore[email];
 
-        // Remove OTP so it can't be reused
         delete otpStore[email];
 
-        // Hash password
         const salt = await bcrypt.genSalt(10);
         const hash = await bcrypt.hash(user.password, salt);
 
-        // Insert user
         const [result] = await db.execute(
-            "INSERT INTO users(first_name, last_name, email, password) VALUES (?, ?, ?, ?)",
+            "INSERT INTO users(first_name,last_name,email,password) VALUES(?,?,?,?)",
             [
                 user.firstName,
                 user.lastName,
@@ -143,22 +150,22 @@ router.post("/verify-otp", async (req, res) => {
             ]
         );
 
-        // Create JWT
         const token = jwt.sign(
             {
                 id: result.insertId
             },
-            "YOUR_SECRET_KEY",
+            process.env.JWT_SECRET,
             {
                 expiresIn: "1h"
             }
         );
 
-        // Send cookie
         res.cookie("token", token, {
             httpOnly: true,
-            maxAge: 60 * 60 * 1000,
-            sameSite: "lax"
+            secure: process.env.NODE_ENV === "production",
+            sameSite:
+                process.env.NODE_ENV === "production" ? "none" : "lax",
+            maxAge: 60 * 60 * 1000
         });
 
         return res.status(201).json({
@@ -166,10 +173,8 @@ router.post("/verify-otp", async (req, res) => {
             message: "User registered successfully.",
             token
         });
-
     } catch (err) {
-
-        console.error(err);
+        console.error("VERIFY OTP ERROR:", err);
 
         return res.status(500).json({
             success: false,
